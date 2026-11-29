@@ -64,3 +64,15 @@ def test_file_khong_dung_mau(tmp_path):
     p = tmp_path / "la.xlsx"
     Workbook().save(p)
     assert "không đúng mẫu" in doc_mau(p).loi[0]
+
+
+def test_mau_chung_co_huong_dan_va_bat_buoc_thanh_tich(tmp_path):
+    from openpyxl import load_workbook
+    p = xuat_mau(tmp_path / "chung.xlsx", None, ds_don_vi=["Phòng A", "Phòng B"])
+    wb = load_workbook(p)
+    assert wb.sheetnames[0] == "Hướng dẫn" and wb.active.title == "Hướng dẫn"
+    assert wb["_meta"]["B2"].value is None
+    _dien(p, [[1, "Cá nhân", "Bà", "Trần Thị Mẫu", "Công chức", "Phòng A", None, None, None]])
+    kq = doc_mau(p)
+    assert kq.phong_trao_id is None
+    assert any("chưa có tóm tắt thành tích" in x for x in kq.loi)

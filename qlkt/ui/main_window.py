@@ -630,7 +630,9 @@ class TrangHoSo(Trang):
         pt = self.c.execute("SELECT * FROM phong_trao WHERE id=?", (kq.phong_trao_id,)).fetchone() \
             if kq.phong_trao_id else None
         n_tt = sum(1 for x in kq.dong if x["loai"] == "tap_the")
-        d = HopThoaiNhap("Nhập hồ sơ từ Excel", [
+        truong_pt = [] if pt else [Truong("phong_trao_id", "Phong trào", "chon", lua_chon=self.lua_chon(
+            "SELECT id, ten || ' (' || nam || ')' FROM phong_trao ORDER BY nam DESC, ten", "— (không gắn phong trào)"))]
+        d = HopThoaiNhap("Nhập hồ sơ từ Excel", truong_pt + [
             Truong("trich_yeu", "Trích yếu", bat_buoc=True),
             Truong("hinh_thuc_id", "Hình thức", "chon", bat_buoc=True, lua_chon=self.lua_chon(
                 "SELECT id, ten FROM hinh_thuc WHERE dang_dung=1 ORDER BY id")),
@@ -640,6 +642,8 @@ class TrangHoSo(Trang):
                     f"Danh sách: {n_tt} tập thể, {len(kq.dong) - n_tt} cá nhân.")
         if not d.exec():
             return
+        if not pt:
+            kq.phong_trao_id = d.ket_qua.get("phong_trao_id")
         ok, kn = chay(self, excel_mau.nhap_ho_so, self.nv, kq, d.ket_qua["hinh_thuc_id"],
                       d.ket_qua["trich_yeu"], d.ket_qua["han_xu_ly"])
         if ok:
@@ -818,7 +822,8 @@ class TrangPhongTrao(Trang):
         ten = f"Mau-de-nghi-khen-thuong-{pt['nam']}-{pt['id']}.xlsx"
         p, _ = QFileDialog.getSaveFileName(self, "Lưu mẫu Excel", str(Path.home() / ten), "Excel (*.xlsx)")
         if p:
-            excel_mau.xuat_mau(p, pt)
+            ds_dv = [r[0] for r in self.c.execute("SELECT ten FROM don_vi WHERE dang_dung=1 ORDER BY ten")]
+            excel_mau.xuat_mau(p, pt, ds_don_vi=ds_dv)
             self.nv.ghi_nhat_ky("xuat_file", "phong_trao", id_, Path(p).name)
             self.c.commit()
             QMessageBox.information(self, "Đã xuất", f"Đã lưu mẫu:\n{p}")
